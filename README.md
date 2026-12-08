@@ -10,6 +10,7 @@ cd backend
 npm install
 cp .env.example .env      # set MONGO_URI, JWT_SECRET, PORT
 npm run seed              # 13 hubs across India, one not operational
+npm run seed:demo         # optional: demo customer + agent and 11 parcels in every status
 npm start                 # or: node server.js
 ```
 `npm test` runs the API tests (needs MongoDB; uses a separate `swiftparcel_test` database).
@@ -40,6 +41,26 @@ npm run build && npm run preview   # production build, http://localhost:4173
 | GET | /parcels | Agent (newest 100 parcels from all customers) |
 | GET | /parcels/track/:trackingId | Public (route, distance, truck progress, ETA, status history) |
 | GET | /cities | Public (40 serviceable Indian cities with coordinates) |
+
+**Demo data for evaluation:** set `DEMO_PASSWORD` in `backend/.env`, then `npm run seed:demo`. It creates
+`demo.customer@swiftparcel.test` and `demo.agent@swiftparcel.test` (both use DEMO_PASSWORD) and 11 back-dated parcels across
+India: booked, in transit, out for delivery, delivered and cancelled, some express and some handle-with-care. Running it again
+replaces only the demo customer's parcels.
+
+## Pricing
+`charge` is exactly the rule from the paper: ₹50 + ₹20 × weightKg, × 1.5 for express, rounded (2 kg express = ₹135).
+Two extras are stored as separate fields so the paper's rule stays unchanged and testable:
+
+| Field | Rule |
+|---|---|
+| `distanceFee` | road distance (hub city → destination) × ₹0.25/km, × 1.5 for express |
+| `handlingFee` | ₹100 when the customer ticks "glass / fragile – handle with care" (`fragile: true`) |
+| `totalCharge` | charge + distanceFee + handlingFee |
+
+Example, 2 kg standard from Ahmedabad: Anand (78 km) = ₹90 + ₹20 = ₹110; Guwahati (2,458 km) = ₹90 + ₹615 = ₹705.
+The server always recalculates the price (`backend/utils/pricing.js`); prices sent by the client are ignored.
+The Book page shows the same breakdown live (`frontend/src/utils/pricing.js`). Delivered and cancelled parcel
+cards carry a DELIVERED / CANCELLED stamp.
 
 ## Parcel tracking
 `/track/:trackingId` shows the road route on an OpenStreetMap map (route from the public OSRM server, with a

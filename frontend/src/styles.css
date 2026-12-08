@@ -214,10 +214,10 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .card h3 { font-size: 2rem; overflow-wrap: anywhere; transition: color 0.3s var(--ease); }
 .card:hover h3 { color: var(--green); }
 .card-header { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 1.75rem; }
-.pill { color: var(--ink); border-radius: 999px; padding: 0.2rem 0.75rem; font-family: var(--font-mono); font-size: 11px; font-variation-settings: 'wght' 600; letter-spacing: 0.04em; }
+.pill { white-space: nowrap; color: var(--ink); border-radius: 999px; padding: 0.2rem 0.75rem; font-family: var(--font-mono); font-size: 11px; font-variation-settings: 'wght' 600; letter-spacing: 0.04em; }
 .express-tag { border: 1px solid var(--red); color: var(--red); padding: 0.2rem 0.5rem; }
 .tracking { color: var(--muted); overflow-wrap: anywhere; margin: 0.6rem 0 1.25rem; }
-.card dl { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; margin: 0 0 1.4rem; border-top: 1px solid var(--line); padding-top: 0.9rem; }
+.card dl { display: grid; grid-template-columns: repeat(2, 1fr); row-gap: 0.8rem; width: 100%; margin: 0 0 1.4rem; border-top: 1px solid var(--line); padding-top: 0.9rem; }
 .card dt { color: var(--muted); margin-bottom: 0.25rem; }
 .card dd { margin: 0; }
 
@@ -285,7 +285,7 @@ a.button { text-decoration: none; }
 .timeline li.current .timeline-dot { background: var(--green); border-color: var(--green); box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 25%, transparent); }
 .timeline li.cancelled { color: var(--red); }
 .timeline li.cancelled .timeline-dot { background: var(--red); border-color: var(--red); }
-.facts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; border-top: 1px solid var(--line); padding-top: 1rem; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 0.9rem; margin: 0; border-top: 1px solid var(--line); padding-top: 1rem; }
 .facts dt { color: var(--muted); }
 .facts dd { margin: 0.2rem 0 0; }
 .truck-marker svg { fill: var(--green); stroke: var(--ink); stroke-width: 1.4; filter: drop-shadow(0 0 6px rgba(79, 208, 143, 0.7)); }
@@ -324,3 +324,53 @@ a.button { text-decoration: none; }
   .track-search { grid-template-columns: 1fr auto; }
   .track-search label { display: none; }
 }
+
+/* pricing extras */
+.card-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; justify-content: flex-end; }
+.care-tag { border: 1px solid var(--orange); color: var(--orange); padding: 0.2rem 0.5rem; white-space: nowrap; }
+.express-tag { white-space: nowrap; }
+.card-header { gap: 0.5rem; flex-wrap: wrap; }
+.card-tags { min-width: 0; }
+.small-tag { font-size: 10px; padding: 0.05rem 0.35rem; margin-left: 0.5rem; }
+.form label.check { display: flex; align-items: flex-start; gap: 0.75rem; cursor: pointer; border: 1px solid var(--line); padding: 0.9rem 1rem; }
+.form label.check:has(input:checked) { border-color: var(--orange); color: var(--text); }
+.check input { width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; padding: 0; accent-color: var(--orange); flex: none; }
+.breakdown { margin: 0 0 2rem; border-top: 1px solid var(--line); }
+.breakdown div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line); }
+.breakdown dt { color: var(--muted); }
+.breakdown dd { margin: 0; font-family: var(--font-mono); }
+.breakdown-total dt { color: var(--text); }
+.breakdown-total dd { color: var(--green); font-size: 1.25rem; }
+
+/* rubber stamp over finished parcels: covers the whole card, the card stays visible underneath */
+.card { position: relative; overflow: hidden; container-type: inline-size; }
+.stamp {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  z-index: 2;
+}
+.stamp span {
+  --stamp: var(--red);
+  color: var(--stamp);
+  font-family: var(--font-sans);
+  font-size: 13cqi; /* sized to the card's width so it always fits */
+  font-variation-settings: 'wght' 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1;
+  padding: 0.45rem 0.9rem 0.4rem;
+  border: 0.3rem solid var(--stamp);
+  border-radius: 0.6rem;
+  box-shadow: inset 0 0 0 0.22rem transparent, inset 0 0 0 0.36rem var(--stamp);
+  transform: rotate(-24deg);
+  opacity: 0.88;
+  /* noise mask gives the worn, uneven ink of a real stamp */
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.2 0 0 0 -0.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3.2 0 0 0 -0.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 320px 160px;
+  mask-size: 320px 160px;
+}
+.stamp-delivered span { --stamp: var(--green); transform: rotate(-14deg); }

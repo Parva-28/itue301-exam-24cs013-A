@@ -81,7 +81,10 @@ function TrackingResult({ parcel, cities }) {
           <span className="pill" style={{ backgroundColor: STATUS_COLOURS[parcel.status] }}>
             {parcel.status}
           </span>
-          {parcel.serviceType === 'express' && <span className="express-tag mono">EXPRESS</span>}
+          <span className="card-tags">
+            {parcel.fragile && <span className="care-tag mono">HANDLE WITH CARE</span>}
+            {parcel.serviceType === 'express' && <span className="express-tag mono">EXPRESS</span>}
+          </span>
         </div>
 
         <ArrivalBlock parcel={parcel} />
@@ -117,6 +120,18 @@ function TrackingResult({ parcel, cities }) {
           <div>
             <dt className="mono">Charge</dt>
             <dd>₹{parcel.charge}</dd>
+          </div>
+          <div>
+            <dt className="mono">Distance fee</dt>
+            <dd>₹{parcel.distanceFee}</dd>
+          </div>
+          <div>
+            <dt className="mono">Care fee</dt>
+            <dd>₹{parcel.handlingFee}</dd>
+          </div>
+          <div>
+            <dt className="mono">Total</dt>
+            <dd>₹{parcel.totalCharge}</dd>
           </div>
           <div>
             <dt className="mono">Drive time</dt>

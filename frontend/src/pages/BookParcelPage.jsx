@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { apiFetch } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { calculateCharge } from '../utils/charge.js';
+import { HANDLE_WITH_CARE_FEE, priceBreakdown, roadDistanceKm } from '../utils/pricing.js';
 import PageHero from '../components/PageHero.jsx';
 
 export default function BookParcelPage() {
@@ -14,6 +15,7 @@ export default function BookParcelPage() {
   const [destinationCity, setDestinationCity] = useState('');
   const [weightKg, setWeightKg] = useState('');
   const [serviceType, setServiceType] = useState('standard');
+  const [fragile, setFragile] = useState(false);
   const [booked, setBooked] = useState(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -30,6 +32,13 @@ export default function BookParcelPage() {
 
   // Derived during render from state; deliberately not a useState variable
   const estimate = Number(weightKg) > 0 ? calculateCharge(Number(weightKg), serviceType) : null;
+  const fromCity = cities.find((c) => c.name === hubs.find((h) => h._id === originHubId)?.city);
+  const toCity = cities.find((c) => c.name === destinationCity);
+  const distance = fromCity && toCity ? roadDistanceKm(fromCity, toCity) : null;
+  const price =
+    estimate !== null && distance !== null
+      ? priceBreakdown({ weightKg: Number(weightKg), serviceType, fragile, distance })
+      : null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -40,11 +49,12 @@ export default function BookParcelPage() {
       const res = await apiFetch('/parcels', {
         method: 'POST',
         token,
-        body: { originHubId, destinationCity, weightKg: Number(weightKg), serviceType },
+        body: { originHubId, destinationCity, weightKg: Number(weightKg), serviceType, fragile },
       });
       setBooked(res.data);
       setDestinationCity('');
       setWeightKg('');
+      setFragile(false);
     } catch (err) {
       if (err.status === 401) logout(); // ProtectedRoute then redirects to /
       else setError(err.message);
@@ -68,7 +78,8 @@ export default function BookParcelPage() {
               <p className="mono accent">Parcel booked</p>
               <p className="booked-id">{booked.trackingId}</p>
               <p className="muted">
-                To {booked.destinationCity} · ₹{booked.charge} · {booked.serviceType}
+                To {booked.destinationCity} · {booked.distanceKm} km · ₹{booked.totalCharge} total · {booked.serviceType}
+                {booked.fragile && ' · handle with care'}
               </p>
             </div>
             <div className="booked-actions">
@@ -125,6 +136,12 @@ export default function BookParcelPage() {
                 <option value="express">express</option>
               </select>
             </label>
+            <label className="check">
+              <input type="checkbox" checked={fragile} onChange={(e) => setFragile(e.target.checked)} />
+              <span>
+                Glass or fragile item: pack it as <strong>handle with care</strong> (+₹{HANDLE_WITH_CARE_FEE})
+              </span>
+            </label>
           </div>
           <div className="split-pane summary">
             <p className="mono muted">Estimated charge:</p>
@@ -134,6 +151,20 @@ export default function BookParcelPage() {
               <li>₹20 for every kilogram</li>
               <li>Express is 1.5 times the price and arrives faster</li>
             </ul>
+            <dl className="breakdown">
+              <div>
+                <dt>Distance{distance !== null && ` (${distance.toLocaleString('en-IN')} km × ₹0.25${serviceType === 'express' ? ' × 1.5' : ''})`}</dt>
+                <dd>{price ? `₹${price.distanceFee}` : '—'}</dd>
+              </div>
+              <div>
+                <dt>Handle with care</dt>
+                <dd>{fragile ? `₹${HANDLE_WITH_CARE_FEE}` : '₹0'}</dd>
+              </div>
+              <div className="breakdown-total">
+                <dt>Total to pay</dt>
+                <dd>{price ? `₹${price.totalCharge}` : '—'}</dd>
+              </div>
+            </dl>
             <button type="submit" className="button wide" disabled={submitting}>
               {submitting ? 'Booking…' : 'Book parcel'} <span aria-hidden="true">›</span>
             </button>

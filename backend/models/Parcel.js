@@ -16,7 +16,12 @@ const parcelSchema = new mongoose.Schema(
       max: [30, 'weightKg must be at most 30'],
     },
     serviceType: { type: String, enum: SERVICE_TYPES, default: 'standard' },
-    charge: { type: Number, min: 0 },
+    charge: { type: Number, min: 0 }, // the paper's rule: 50 + 20 x kg, x1.5 express
+    fragile: { type: Boolean, default: false }, // glass etc. gets handle-with-care packaging
+    distanceKm: { type: Number, min: 0 },
+    distanceFee: { type: Number, min: 0, default: 0 },
+    handlingFee: { type: Number, min: 0, default: 0 },
+    totalCharge: { type: Number, min: 0 }, // charge + distanceFee + handlingFee
     status: { type: String, enum: STATUSES, default: 'booked' },
     // Every status change with its time, used for the tracking timeline and ETA
     history: {

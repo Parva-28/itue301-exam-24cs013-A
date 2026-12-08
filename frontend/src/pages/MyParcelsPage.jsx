@@ -92,6 +92,8 @@ export default function MyParcelsPage() {
               serviceType={p.serviceType}
               status={p.status}
               charge={p.charge}
+              fragile={p.fragile}
+              totalCharge={p.totalCharge}
               onCancel={handleCancel}
             />
           ))}

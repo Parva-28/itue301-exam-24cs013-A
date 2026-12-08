@@ -11,6 +11,9 @@ function validateParcel(req, res, next) {
   if (typeof weightKg !== 'number' || !Number.isFinite(weightKg)) {
     return next(httpError(400, 'weightKg must be a number'));
   }
+  if (req.body.fragile !== undefined && typeof req.body.fragile !== 'boolean') {
+    return next(httpError(400, 'fragile must be true or false'));
+  }
   if (serviceType !== undefined && !SERVICE_TYPES.includes(serviceType)) {
     return next(httpError(400, `serviceType must be one of: ${SERVICE_TYPES.join(', ')}`));
   }

@@ -247,3 +247,24 @@ test('agents can list every parcel, customers cannot', async () => {
   assert.equal(list.json.data[0].customerId.email, undefined);
   assert.ok(list.json.data[0].customerId.name);
 });
+
+test('price keeps the paper rule and adds distance and handle-with-care fees', async () => {
+  const user = await signUp('price@x.com');
+  const base = { originHubId: String(liveHub._id), weightKg: 2, serviceType: 'express' };
+  const near = (await api('POST', '/parcels', { token: user.token, body: { ...base, destinationCity: 'Vadodara' } })).json.data;
+  const far = (await api('POST', '/parcels', {
+    token: user.token,
+    body: { ...base, destinationCity: 'Guwahati', fragile: true, totalCharge: 1, distanceFee: 0 },
+  })).json.data;
+
+  assert.equal(near.charge, 135);
+  assert.equal(far.charge, 135);
+  assert.ok(far.distanceFee > near.distanceFee * 10);
+  assert.equal(near.handlingFee, 0);
+  assert.equal(far.handlingFee, 100);
+  assert.equal(far.totalCharge, far.charge + far.distanceFee + far.handlingFee);
+  assert.equal(far.fragile, true);
+
+  const bad = await api('POST', '/parcels', { token: user.token, body: { ...base, destinationCity: 'Pune', fragile: 'yes' } });
+  assert.equal(bad.status, 400);
+});

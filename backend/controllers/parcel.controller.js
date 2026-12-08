@@ -3,11 +3,11 @@ const Parcel = require('../models/Parcel');
 const Hub = require('../models/Hub');
 const Customer = require('../models/Customer');
 const parcelEvents = require('../events/parcelEvents');
-const calculateCharge = require('../utils/charge');
 const generateTrackingId = require('../utils/trackingId');
 const httpError = require('../utils/httpError');
 const { findCity } = require('../utils/indianCities');
-const { buildTracking } = require('../services/tracking');
+const { buildTracking, roadDistanceKm } = require('../services/tracking');
+const { priceBreakdown } = require('../utils/pricing');
 
 const FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
 const AGENT_LIST_LIMIT = 100;
@@ -19,7 +19,7 @@ async function findOriginHub(id) {
 }
 
 async function bookParcel(req, res) {
-  const { originHubId, destinationCity, weightKg, serviceType = 'standard' } = req.body;
+  const { originHubId, destinationCity, weightKg, serviceType = 'standard', fragile = false } = req.body;
 
   const hub = await findOriginHub(originHubId);
   if (!hub || !hub.isOperational) {
@@ -31,6 +31,11 @@ async function bookParcel(req, res) {
   const customer = await Customer.findById(req.user.id);
   if (!customer) throw httpError(401, 'Account no longer exists');
 
+  const from = findCity(hub.city);
+  const distanceKm = from ? roadDistanceKm(from, city) : 0;
+  // Every amount is worked out here; any price the client sends is ignored
+  const price = priceBreakdown({ weightKg, serviceType, fragile, distanceKm });
+
   const parcel = await Parcel.create({
     trackingId: generateTrackingId(),
     customerId: customer._id,
@@ -38,7 +43,9 @@ async function bookParcel(req, res) {
     destinationCity: city.name, // stored with consistent spelling, e.g. "mumbai" -> "Mumbai"
     weightKg,
     serviceType,
-    charge: calculateCharge(weightKg, serviceType), // any client-sent charge is ignored
+    fragile,
+    distanceKm,
+    ...price,
   });
 
   // The listener is async, so emit() returns at once and the response is not delayed

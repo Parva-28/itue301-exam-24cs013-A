@@ -20,7 +20,9 @@ function ParcelRow({ parcel, busy, onAdvance }) {
       <td>{parcel.customerId?.name ?? '—'}</td>
       <td>
         {parcel.originHubId?.city ?? '—'} → {parcel.destinationCity}
+        {parcel.fragile && <span className="care-tag mono small-tag">CARE</span>}
       </td>
+      <td>₹{parcel.totalCharge ?? parcel.charge}</td>
       <td>
         <span className="pill" style={{ backgroundColor: STATUS_COLOURS[parcel.status] }}>
           {parcel.status}
@@ -142,6 +144,7 @@ export default function AgentPanel() {
                     <th>Tracking ID</th>
                     <th>Customer</th>
                     <th>Route</th>
+                    <th>Total</th>
                     <th>Status</th>
                     <th>Next step</th>
                   </tr>
