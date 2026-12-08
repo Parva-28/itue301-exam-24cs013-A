@@ -8,7 +8,8 @@ const app = express();
 
 // Order matters: logger -> cors -> body parser -> routers -> 404 -> error handler
 app.use(requestLogger);
-app.use(cors({ origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(',') }));
+// exposedHeaders lets browser code read X-Cache (Postman sees it either way)
+app.use(cors({ origin: (process.env.CLIENT_ORIGIN || 'http://localhost:5173').split(','), exposedHeaders: ['X-Cache'] }));
 app.use(express.json());
 
 app.use('/api/v1/auth', require('./routes/auth.routes'));

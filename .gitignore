@@ -4,3 +4,4 @@ dist/
 *.log
 VIVA_NOTES.md
 .claude/
+report/
