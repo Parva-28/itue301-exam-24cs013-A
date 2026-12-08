@@ -133,3 +133,12 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   .summary { border-left: 0; border-top: 1px solid var(--line); }
   .hero-block, .split-pane, .banner-body { padding: 1.5rem; }
 }
+
+/* keep browser autofill from painting fields light blue */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--text);
+  -webkit-box-shadow: 0 0 0 100px var(--bg) inset;
+  caret-color: var(--text);
+}
