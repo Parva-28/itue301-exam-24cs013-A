@@ -1,6 +1,6 @@
 import { passwordStrength, STRENGTH_LEVELS } from '../utils/passwordStrength.js';
 
-const COLOURS = ['#ff7a7a', '#ff9f43', '#3d9bff', '#52cc85'];
+const COLOURS = ['var(--red)', 'var(--orange)', 'var(--blue)', 'var(--green)'];
 
 // Presentational: the level is derived from the password prop on every render
 export default function PasswordStrength({ password }) {

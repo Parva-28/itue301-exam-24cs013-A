@@ -20,7 +20,7 @@ function drawGlobe(ctx, width, height, time) {
     const x = point.x * cos - point.z * sin; // rotate around the vertical axis
     const z = point.x * sin + point.z * cos;
     const rim = (1 - Math.abs(z)) ** 2; // brightest at the edge of the globe
-    ctx.fillStyle = x < -0.3 ? '#ecebe4' : '#52cc85';
+    ctx.fillStyle = x < -0.3 ? '#ecebe4' : '#4fd08f';
     ctx.globalAlpha = 0.12 + rim * 0.85;
     ctx.fillRect(width / 2 + x * size, height / 2 + point.y * size, 1.7, 1.7);
   }

@@ -1,9 +1,9 @@
 const STATUS_COLOURS = {
-  booked: '#3d9bff', // blue
-  'in-transit': '#ff9f43', // orange
-  'out-for-delivery': '#b28cff', // purple
-  delivered: '#52cc85', // green
-  cancelled: '#8f8d88', // grey
+  booked: 'var(--blue)',
+  'in-transit': 'var(--orange)',
+  'out-for-delivery': 'var(--purple)',
+  delivered: 'var(--green)',
+  cancelled: 'var(--muted)', // grey
 };
 
 // Presentational only: gets data and a callback through props, never calls the API
