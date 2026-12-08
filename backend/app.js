@@ -14,6 +14,7 @@ app.use(express.json());
 app.use('/api/v1/auth', require('./routes/auth.routes'));
 app.use('/api/v1/hubs', require('./routes/hub.routes'));
 app.use('/api/v1/parcels', require('./routes/parcel.routes'));
+app.use('/api/v1/cities', require('./routes/city.routes'));
 
 app.use(notFound);
 app.use(errorHandler);

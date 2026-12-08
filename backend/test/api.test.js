@@ -184,3 +184,66 @@ test('unknown routes and bad JSON return structured errors', async () => {
   assert.equal(broken.status, 400);
   assert.equal(broken.json.stack, undefined);
 });
+
+// The hub-cache test closes openHub, so these tests use their own operational hub
+let liveHub;
+test('create an operational hub for the tests below', async () => {
+  liveHub = await Hub.create({ name: 'Live', city: 'Anand', pincode: '388001' });
+});
+
+test('cities list and unknown destinations', async () => {
+  const cities = await api('GET', '/cities');
+  assert.ok(cities.json.data.some((c) => c.name === 'Mumbai' && c.lat && c.lng));
+
+  const user = await signUp('cities@x.com');
+  const body = { originHubId: String(liveHub._id), weightKg: 1 };
+  const unknown = await api('POST', '/parcels', { token: user.token, body: { ...body, destinationCity: 'Atlantis' } });
+  assert.equal(unknown.status, 400);
+  const lower = await api('POST', '/parcels', { token: user.token, body: { ...body, destinationCity: ' mumbai ' } });
+  assert.equal(lower.status, 201);
+  assert.equal(lower.json.data.destinationCity, 'Mumbai');
+});
+
+test('public tracking shows route, progress, ETA and history', async () => {
+  const user = await signUp('track@x.com');
+  const agent = await signUp('trackagent@x.com', 'agent');
+  const booked = await api('POST', '/parcels', {
+    token: user.token,
+    body: { originHubId: String(liveHub._id), destinationCity: 'Delhi', weightKg: 3, serviceType: 'express' },
+  });
+  const { _id: id, trackingId } = booked.json.data;
+
+  const first = await api('GET', `/parcels/track/${trackingId}`);
+  assert.equal(first.status, 200);
+  assert.equal(first.json.data.origin.city, 'Anand');
+  assert.equal(first.json.data.destination.city, 'Delhi');
+  assert.ok(first.json.data.distanceKm > 700);
+  assert.equal(first.json.data.progress, 0);
+  assert.ok(new Date(first.json.data.eta) > new Date());
+  assert.equal(first.json.data.customerId, undefined);
+
+  await api('PATCH', `/parcels/${id}/status`, { token: agent.token, body: { status: 'in-transit' } });
+  const moving = (await api('GET', `/parcels/track/${trackingId}`)).json.data;
+  assert.deepEqual(moving.history.map((h) => h.status), ['booked', 'in-transit']);
+  assert.ok(moving.progress >= 0 && moving.progress < 1);
+
+  await api('PATCH', `/parcels/${id}/status`, { token: agent.token, body: { status: 'out-for-delivery' } });
+  await api('PATCH', `/parcels/${id}/status`, { token: agent.token, body: { status: 'delivered' } });
+  const done = (await api('GET', `/parcels/track/${trackingId}`)).json.data;
+  assert.equal(done.progress, 1);
+  assert.equal(done.eta, null);
+  assert.ok(done.deliveredAt);
+
+  assert.equal((await api('GET', '/parcels/track/SP000')).status, 404);
+});
+
+test('agents can list every parcel, customers cannot', async () => {
+  const user = await signUp('list@x.com');
+  const agent = await signUp('listagent@x.com', 'agent');
+  assert.equal((await api('GET', '/parcels', { token: user.token })).status, 403);
+  const list = await api('GET', '/parcels', { token: agent.token });
+  assert.equal(list.status, 200);
+  assert.ok(list.json.data.length > 0);
+  assert.equal(list.json.data[0].customerId.email, undefined);
+  assert.ok(list.json.data[0].customerId.name);
+});

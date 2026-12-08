@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "seed": "node seed.js",
-    "test": "node --test"
+    "test": "node --test",
+    "make-agent": "node scripts/makeAgent.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

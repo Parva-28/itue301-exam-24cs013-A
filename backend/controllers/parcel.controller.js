@@ -6,8 +6,11 @@ const parcelEvents = require('../events/parcelEvents');
 const calculateCharge = require('../utils/charge');
 const generateTrackingId = require('../utils/trackingId');
 const httpError = require('../utils/httpError');
+const { findCity } = require('../utils/indianCities');
+const { buildTracking } = require('../services/tracking');
 
 const FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
+const AGENT_LIST_LIMIT = 100;
 
 async function findOriginHub(id) {
   // Only a string ObjectId is queried, so an object such as { "$ne": null } cannot match
@@ -22,6 +25,9 @@ async function bookParcel(req, res) {
   if (!hub || !hub.isOperational) {
     throw httpError(400, 'Origin hub does not exist or is not operational');
   }
+  const city = findCity(destinationCity);
+  if (!city) throw httpError(400, `We do not deliver to ${destinationCity} yet`);
+
   const customer = await Customer.findById(req.user.id);
   if (!customer) throw httpError(401, 'Account no longer exists');
 
@@ -29,7 +35,7 @@ async function bookParcel(req, res) {
     trackingId: generateTrackingId(),
     customerId: customer._id,
     originHubId: hub._id,
-    destinationCity,
+    destinationCity: city.name, // stored with consistent spelling, e.g. "mumbai" -> "Mumbai"
     weightKg,
     serviceType,
     charge: calculateCharge(weightKg, serviceType), // any client-sent charge is ignored
@@ -52,11 +58,29 @@ async function myParcels(req, res) {
   res.json({ success: true, data: parcels });
 }
 
+// Agents see the newest parcels from every customer (name only, never email or password)
+async function allParcels(req, res) {
+  const parcels = await Parcel.find()
+    .sort({ createdAt: -1 })
+    .limit(AGENT_LIST_LIMIT)
+    .populate('originHubId', 'name city')
+    .populate('customerId', 'name');
+  res.json({ success: true, data: parcels });
+}
+
+// Public: anyone with the tracking ID can follow the parcel
+async function trackParcel(req, res) {
+  const parcel = await Parcel.findOne({ trackingId: String(req.params.trackingId).trim() })
+    .populate('originHubId', 'name city');
+  if (!parcel) throw httpError(404, 'No parcel found with that tracking ID');
+  res.json({ success: true, data: buildTracking(parcel) });
+}
+
 // Updates only if the status is still what we read, so two users cannot overwrite each other
 async function changeStatus(parcel, status) {
   const updated = await Parcel.findOneAndUpdate(
     { _id: parcel._id, status: parcel.status },
-    { status },
+    { $set: { status }, $push: { history: { status, at: new Date() } } },
     { returnDocument: 'after', runValidators: true }
   );
   if (!updated) throw httpError(409, 'Parcel was changed by someone else, please reload');
@@ -87,4 +111,4 @@ async function updateStatus(req, res) {
   res.json({ success: true, data: await changeStatus(parcel, next) });
 }
 
-module.exports = { bookParcel, myParcels, cancelParcel, updateStatus };
+module.exports = { bookParcel, myParcels, allParcels, trackParcel, cancelParcel, updateStatus };

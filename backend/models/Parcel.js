@@ -18,6 +18,11 @@ const parcelSchema = new mongoose.Schema(
     serviceType: { type: String, enum: SERVICE_TYPES, default: 'standard' },
     charge: { type: Number, min: 0 },
     status: { type: String, enum: STATUSES, default: 'booked' },
+    // Every status change with its time, used for the tracking timeline and ETA
+    history: {
+      type: [{ _id: false, status: { type: String, enum: STATUSES, required: true }, at: { type: Date, required: true } }],
+      default: () => [{ status: 'booked', at: new Date() }],
+    },
   },
   { timestamps: true, collection: 'Parcel' }
 );
