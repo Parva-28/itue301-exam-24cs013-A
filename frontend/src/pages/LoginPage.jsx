@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { apiFetch } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import ParticleGlobe from '../components/ParticleGlobe.jsx';
+import { homeFor } from '../components/ProtectedRoute.jsx';
 import PasswordStrength from '../components/PasswordStrength.jsx';
 import { COUNTRIES, DEFAULT_COUNTRY } from '../utils/countries.js';
 
@@ -16,7 +17,7 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
 
   // Already logged in (or just logged in): leave the login page
-  if (token) return <Navigate to={role === 'agent' ? '/agent' : '/my-parcels'} replace />;
+  if (token) return <Navigate to={homeFor(role)} replace />;
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 

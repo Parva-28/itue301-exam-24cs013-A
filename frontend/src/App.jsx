@@ -6,8 +6,11 @@ import LoginPage from './pages/LoginPage.jsx';
 import BookParcelPage from './pages/BookParcelPage.jsx';
 import MyParcelsPage from './pages/MyParcelsPage.jsx';
 
-// React.lazy + dynamic import() makes Vite put AgentPanel in its own chunk
+// React.lazy + dynamic import() makes Vite put each of these in its own chunk
 const AgentPanel = lazy(() => import('./pages/AgentPanel.jsx'));
+const TrackPage = lazy(() => import('./pages/TrackPage.jsx')); // brings the map library
+
+const loading = (text) => <p className="container notice mono">{text}</p>;
 
 export default function App() {
   return (
@@ -19,7 +22,7 @@ export default function App() {
           <Route
             path="/book"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute role="customer">
                 <BookParcelPage />
               </ProtectedRoute>
             }
@@ -27,7 +30,7 @@ export default function App() {
           <Route
             path="/my-parcels"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute role="customer">
                 <MyParcelsPage />
               </ProtectedRoute>
             }
@@ -36,12 +39,23 @@ export default function App() {
             path="/agent"
             element={
               <ProtectedRoute role="agent">
-                <Suspense fallback={<p className="container notice mono">Loading agent tools…</p>}>
+                <Suspense fallback={loading('Loading agent tools…')}>
                   <AgentPanel />
                 </Suspense>
               </ProtectedRoute>
             }
           />
+          {['/track', '/track/:trackingId'].map((path) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                <Suspense fallback={loading('Loading map…')}>
+                  <TrackPage />
+                </Suspense>
+              }
+            />
+          ))}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

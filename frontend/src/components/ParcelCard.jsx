@@ -1,10 +1,5 @@
-const STATUS_COLOURS = {
-  booked: 'var(--blue)',
-  'in-transit': 'var(--orange)',
-  'out-for-delivery': 'var(--purple)',
-  delivered: 'var(--green)',
-  cancelled: 'var(--muted)', // grey
-};
+import { Link } from 'react-router-dom';
+import { STATUS_COLOURS } from '../utils/statusColours.js';
 
 // Presentational only: gets data and a callback through props, never calls the API
 export default function ParcelCard({
@@ -40,11 +35,16 @@ export default function ParcelCard({
           <dd>₹{charge}</dd>
         </div>
       </dl>
-      {status === 'booked' && (
-        <button type="button" className="button ghost" onClick={() => onCancel(trackingId)}>
-          Cancel
-        </button>
-      )}
+      <div className="card-actions">
+        <Link to={`/track/${trackingId}`} className="button">
+          Track <span aria-hidden="true">›</span>
+        </Link>
+        {status === 'booked' && (
+          <button type="button" className="button ghost" onClick={() => onCancel(trackingId)}>
+            Cancel
+          </button>
+        )}
+      </div>
     </article>
   );
 }

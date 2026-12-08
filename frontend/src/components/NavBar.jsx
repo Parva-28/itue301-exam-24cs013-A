@@ -1,19 +1,23 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
+const TRACK = { to: '/track', label: 'Track' };
 const LINKS = {
+  guest: [{ to: '/', label: 'Login' }, TRACK],
   customer: [
     { to: '/book', label: 'Book Parcel' },
     { to: '/my-parcels', label: 'My Parcels' },
+    TRACK,
   ],
-  agent: [{ to: '/agent', label: 'Agent Panel' }],
+  agent: [{ to: '/agent', label: 'Agent Panel' }, TRACK],
 };
 
 export default function NavBar() {
   const { customer, token, role, logout } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const links = token ? LINKS[role] || [] : [{ to: '/', label: 'Login' }];
+  const links = token ? LINKS[role] || [TRACK] : LINKS.guest;
+  const isActive = (to) => pathname === to || (to === '/track' && pathname.startsWith('/track/'));
 
   const handleLogout = () => {
     logout();
@@ -31,7 +35,7 @@ export default function NavBar() {
         </Link>
         <div className="nav-links mono">
           {links.map((link) => (
-            <Link key={link.to} to={link.to} className={pathname === link.to ? 'active' : ''}>
+            <Link key={link.to} to={link.to} className={isActive(link.to) ? 'active' : ''}>
               {link.label}
             </Link>
           ))}

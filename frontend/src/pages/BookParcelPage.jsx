@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { apiFetch } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { calculateCharge } from '../utils/charge.js';
@@ -7,20 +8,24 @@ import PageHero from '../components/PageHero.jsx';
 export default function BookParcelPage() {
   const { token, logout } = useAuth();
   const [hubs, setHubs] = useState([]);
-  const [loadingHubs, setLoadingHubs] = useState(true);
+  const [cities, setCities] = useState([]);
+  const [loadingOptions, setLoadingOptions] = useState(true);
   const [originHubId, setOriginHubId] = useState('');
   const [destinationCity, setDestinationCity] = useState('');
   const [weightKg, setWeightKg] = useState('');
   const [serviceType, setServiceType] = useState('standard');
-  const [trackingId, setTrackingId] = useState('');
+  const [booked, setBooked] = useState(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    apiFetch('/hubs')
-      .then((res) => setHubs(res.data))
-      .catch(() => setError('Unable to load hubs. Please try again.'))
-      .finally(() => setLoadingHubs(false));
+    Promise.all([apiFetch('/hubs'), apiFetch('/cities')])
+      .then(([hubRes, cityRes]) => {
+        setHubs(hubRes.data);
+        setCities(cityRes.data);
+      })
+      .catch(() => setError('Unable to load hubs and cities. Please try again.'))
+      .finally(() => setLoadingOptions(false));
   }, []);
 
   // Derived during render from state; deliberately not a useState variable
@@ -29,7 +34,7 @@ export default function BookParcelPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    setTrackingId('');
+    setBooked(null);
     setSubmitting(true);
     try {
       const res = await apiFetch('/parcels', {
@@ -37,7 +42,7 @@ export default function BookParcelPage() {
         token,
         body: { originHubId, destinationCity, weightKg: Number(weightKg), serviceType },
       });
-      setTrackingId(res.data.trackingId);
+      setBooked(res.data);
       setDestinationCity('');
       setWeightKg('');
     } catch (err) {
@@ -52,14 +57,33 @@ export default function BookParcelPage() {
     <>
       <PageHero
         kicker="New shipment"
-        meta="₹50 + ₹20 per kg"
+        meta={`${cities.length || 40} cities across India`}
         title="Book"
-        description="Pick an origin hub, tell us where it is going and see the price before you confirm."
+        description="Pick an origin hub, choose where it is going and see the price before you confirm."
       />
       <section className="container section">
+        {booked && (
+          <div className="booked-banner">
+            <div>
+              <p className="mono accent">Parcel booked</p>
+              <p className="booked-id">{booked.trackingId}</p>
+              <p className="muted">
+                To {booked.destinationCity} · ₹{booked.charge} · {booked.serviceType}
+              </p>
+            </div>
+            <div className="booked-actions">
+              <Link to={`/track/${booked.trackingId}`} className="button">
+                Track parcel <span aria-hidden="true">›</span>
+              </Link>
+              <Link to="/my-parcels" className="button ghost">
+                My parcels
+              </Link>
+            </div>
+          </div>
+        )}
         <form onSubmit={handleSubmit} className="split">
           <div className="split-pane form">
-            {loadingHubs && <p className="notice mono">Loading hubs…</p>}
+            {loadingOptions && <p className="notice mono">Loading hubs and cities…</p>}
             <label>
               <span className="mono">Origin hub</span>
               <select value={originHubId} onChange={(e) => setOriginHubId(e.target.value)} required>
@@ -73,7 +97,14 @@ export default function BookParcelPage() {
             </label>
             <label>
               <span className="mono">Destination city</span>
-              <input value={destinationCity} onChange={(e) => setDestinationCity(e.target.value)} required />
+              <select value={destinationCity} onChange={(e) => setDestinationCity(e.target.value)} required>
+                <option value="">Select a city</option>
+                {cities.map((city) => (
+                  <option key={city.name} value={city.name}>
+                    {city.name}, {city.state}
+                  </option>
+                ))}
+              </select>
             </label>
             <label>
               <span className="mono">Weight (kg)</span>
@@ -101,12 +132,11 @@ export default function BookParcelPage() {
             <ul>
               <li>Base fare ₹50</li>
               <li>₹20 for every kilogram</li>
-              <li>Express is 1.5 times the standard price</li>
+              <li>Express is 1.5 times the price and arrives faster</li>
             </ul>
             <button type="submit" className="button wide" disabled={submitting}>
               {submitting ? 'Booking…' : 'Book parcel'} <span aria-hidden="true">›</span>
             </button>
-            {trackingId && <p className="success">Parcel booked! Tracking ID: {trackingId}</p>}
             {error && <p className="error">{error}</p>}
           </div>
         </form>
