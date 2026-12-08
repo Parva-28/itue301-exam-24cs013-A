@@ -3,8 +3,10 @@ import { Navigate } from 'react-router-dom';
 import { apiFetch } from '../api/client.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import ParticleGlobe from '../components/ParticleGlobe.jsx';
+import PasswordStrength from '../components/PasswordStrength.jsx';
+import { COUNTRIES, DEFAULT_COUNTRY } from '../utils/countries.js';
 
-const EMPTY_FORM = { name: '', email: '', password: '', phone: '' };
+const EMPTY_FORM = { name: '', email: '', password: '', country: DEFAULT_COUNTRY, phone: '' };
 
 export default function LoginPage() {
   const { token, role, login } = useAuth();
@@ -18,13 +20,24 @@ export default function LoginPage() {
 
   const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
+  // Keep only digits so the number joins cleanly with the dial code
+  const handlePhoneChange = (e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '') });
+
+  const dialCode = COUNTRIES.find((c) => c.code === form.country).dial;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setBusy(true);
+    const { name, email, password, phone } = form;
     try {
-      if (isRegister) await apiFetch('/auth/register', { method: 'POST', body: form });
-      const { email, password } = form;
+      if (isRegister) {
+        const fullPhone = phone ? `${dialCode} ${phone}` : undefined;
+        await apiFetch('/auth/register', {
+          method: 'POST',
+          body: { name, email, password, phone: fullPhone },
+        });
+      }
       const res = await apiFetch('/auth/login', { method: 'POST', body: { email, password } });
       login(res.token, res.customer);
     } catch (err) {
@@ -60,10 +73,35 @@ export default function LoginPage() {
                 <span className="mono">Name</span>
                 <input name="name" value={form.name} onChange={handleChange} required />
               </label>
-              <label>
-                <span className="mono">Phone</span>
-                <input name="phone" value={form.phone} onChange={handleChange} />
-              </label>
+              <div className="field">
+                <span className="mono" id="phone-label">
+                  Phone
+                </span>
+                <div className="phone-row">
+                  <select
+                    name="country"
+                    value={form.country}
+                    onChange={handleChange}
+                    aria-label="Country code"
+                  >
+                    {COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.code} {c.dial}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    value={form.phone}
+                    onChange={handlePhoneChange}
+                    aria-labelledby="phone-label"
+                    placeholder="Phone number"
+                    minLength={6}
+                    maxLength={14}
+                  />
+                </div>
+              </div>
             </>
           )}
           <label>
@@ -81,6 +119,7 @@ export default function LoginPage() {
               required
             />
           </label>
+          {isRegister && <PasswordStrength password={form.password} />}
           <button type="submit" className="button wide" disabled={busy}>
             {busy ? 'Please wait…' : isRegister ? 'Create account' : 'Login'}
             <span aria-hidden="true">›</span>
